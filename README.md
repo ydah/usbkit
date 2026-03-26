@@ -137,7 +137,6 @@ Install dependencies and run the verification suite:
 ```bash
 bundle install
 bundle exec rspec
-bundle exec rubocop
 bundle exec yard doc --output-dir doc/
 gem build usbkit.gemspec
 ```
