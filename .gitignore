@@ -1,5 +1,6 @@
 /.idea/
 /.bundle/
+/.rubocop_cache/
 /.yardoc
 /_yardoc/
 /coverage/
