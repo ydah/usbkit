@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+module UsbKit
+  module Backend
+    class Usbfs
+      USBDEVFS_CONTROL = 0xC0185500
+      USBDEVFS_BULK = 0xC0185502
+      USBDEVFS_SETINTF = 0x80085504
+      USBDEVFS_SETCONFIG = 0x80045505
+      USBDEVFS_CLAIMINTF = 0x8004550F
+      USBDEVFS_RELEASEINTF = 0x80045510
+      USBDEVFS_CLEAR_HALT = 0x80045515
+      USBDEVFS_RESET = 0x00005514
+    end
+  end
+end

@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-RSpec.describe Usbkit do
+RSpec.describe UsbKit do
   it "has a version number" do
-    expect(Usbkit::VERSION).not_to be nil
+    expect(UsbKit::VERSION).not_to be_nil
   end
 
-  it "does something useful" do
-    expect(false).to eq(true)
+  it "exposes a default configuration" do
+    expect(described_class.config).to be_a(UsbKit::GemConfiguration)
   end
 end
