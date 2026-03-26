@@ -1,10 +1,19 @@
 # frozen_string_literal: true
 
 module UsbKit
+  ##
+  # Immutable USB interface descriptor.
+  #
   class Interface
+    # @return [Integer] interface number
+    # @return [AlternateInterface, nil] currently selected alternate
+    # @return [Array<AlternateInterface>] available alternates
+    # @return [Boolean] whether the interface is claimed
     attr_reader :interface_number, :alternate, :alternates, :claimed
     alias claimed? claimed
 
+    # @param attrs [Hash]
+    # @return [void]
     def initialize(attrs)
       @interface_number = attrs.fetch(:interface_number)
       @alternates = Array(attrs.fetch(:alternates, [])).map { |alternate| build_alternate(alternate) }.freeze
@@ -13,6 +22,7 @@ module UsbKit
       freeze
     end
 
+    # @return [Hash]
     def to_h
       {
         interface_number: interface_number,
@@ -22,6 +32,7 @@ module UsbKit
       }
     end
 
+    # @return [String]
     def inspect
       "#<#{self.class} interface_number=#{interface_number.inspect} claimed=#{claimed.inspect}>"
     end

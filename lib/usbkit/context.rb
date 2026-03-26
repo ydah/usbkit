@@ -1,9 +1,15 @@
 # frozen_string_literal: true
 
 module UsbKit
+  ##
+  # Entry point for WebUSB-style device discovery and monitoring.
+  #
   class Context
     EVENT_TYPES = %i[connect disconnect].freeze
 
+    # @param backend [Backend::Base]
+    # @param config [GemConfiguration]
+    # @return [void]
     def initialize(backend: UsbKit.backend, config: UsbKit.config)
       @backend = backend
       @config = config
@@ -14,6 +20,10 @@ module UsbKit
       @snapshot = {}
     end
 
+    # Enumerate visible devices.
+    #
+    # @param filters [Array<Hash>, nil]
+    # @return [Array<Device>]
     def get_devices(filters: nil)
       devices = enumerate_visible_devices
       return devices if filters.nil?
@@ -22,6 +32,12 @@ module UsbKit
       devices.select { |device| matcher.match?(device.to_h) }
     end
 
+    # Return the first device that matches the provided filters.
+    #
+    # @param filters [Array<Hash>]
+    # @raise [ArgumentError] when filters are missing
+    # @raise [DeviceNotFoundError] when no device matches
+    # @return [Device]
     def request_device(filters:)
       raise ArgumentError, "filters are required" if filters.nil? || Array(filters).empty?
 
@@ -32,6 +48,12 @@ module UsbKit
       raise DeviceNotFoundError, "No USB device matched the provided filters"
     end
 
+    # Register a connection lifecycle callback.
+    #
+    # @param event_type [Symbol] :connect or :disconnect
+    # @yieldparam event [ConnectionEvent]
+    # @raise [ArgumentError] when the event type or block is invalid
+    # @return [Context]
     def on(event_type, &block)
       raise ArgumentError, "Unsupported event type: #{event_type.inspect}" unless EVENT_TYPES.include?(event_type)
       raise ArgumentError, "A block is required" unless block
@@ -43,6 +65,10 @@ module UsbKit
       self
     end
 
+    # Start polling for device changes in a background thread.
+    #
+    # @param interval [Float] polling interval in seconds
+    # @return [Thread]
     def start_event_monitoring(interval: 1.0)
       @mutex.synchronize do
         return @monitor_thread if @monitor_thread&.alive?
@@ -55,6 +81,9 @@ module UsbKit
       end
     end
 
+    # Stop the event-monitoring thread.
+    #
+    # @return [nil]
     def stop_event_monitoring
       thread = @mutex.synchronize do
         @monitoring = false

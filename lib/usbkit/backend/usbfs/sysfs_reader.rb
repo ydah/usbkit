@@ -3,13 +3,19 @@
 module UsbKit
   module Backend
     class Usbfs
+      ##
+      # Reads USB device metadata from Linux sysfs.
+      #
       class SysfsReader
         SYSFS_PATH = "/sys/bus/usb/devices"
 
+        # @param sysfs_path [String]
+        # @return [void]
         def initialize(sysfs_path: SYSFS_PATH)
           @sysfs_path = sysfs_path
         end
 
+        # @return [Array<Hash>]
         def enumerate
           Dir.glob(File.join(@sysfs_path, "[0-9]*-[0-9]*")).filter_map do |path|
             next unless File.exist?(File.join(path, "idVendor"))

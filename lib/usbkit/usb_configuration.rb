@@ -1,9 +1,19 @@
 # frozen_string_literal: true
 
 module UsbKit
+  ##
+  # Immutable USB configuration descriptor.
+  #
   class Configuration
+    # @return [Device, nil] parent device
+    # @return [Integer] USB configuration value
+    # @return [String, nil] configuration name
+    # @return [Array<Interface>] interfaces for the configuration
     attr_reader :device, :configuration_value, :configuration_name, :interfaces
 
+    # @param attrs [Hash]
+    # @param device [Device, nil]
+    # @return [void]
     def initialize(attrs, device: nil)
       @device = device
       @configuration_value = attrs.fetch(:configuration_value)
@@ -12,6 +22,7 @@ module UsbKit
       freeze
     end
 
+    # @return [Hash]
     def to_h
       {
         configuration_value: configuration_value,
@@ -20,6 +31,7 @@ module UsbKit
       }
     end
 
+    # @return [String]
     def inspect
       "#<#{self.class} configuration_value=#{configuration_value.inspect} interfaces=#{interfaces.size}>"
     end

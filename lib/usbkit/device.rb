@@ -3,9 +3,24 @@
 require "set"
 
 module UsbKit
+  ##
+  # WebUSB-style USB device wrapper.
+  #
   class Device
     SETUP_KEYS = %i[request_type recipient request value index].freeze
 
+    # @return [Configuration, nil] currently selected configuration
+    # @return [Array<Configuration>] all known configurations
+    # @return [Integer] device class code
+    # @return [Integer] device subclass code
+    # @return [Integer] device protocol code
+    # @return [Integer] device version components
+    # @return [String, nil] string descriptors
+    # @return [Boolean] whether the device is currently opened
+    # @return [Integer] product identifier
+    # @return [Integer] vendor identifier
+    # @return [Integer, nil] USB bus number
+    # @return [Integer, nil] USB address on the bus
     attr_reader :configuration,
                 :configurations,
                 :device_class,
@@ -27,6 +42,8 @@ module UsbKit
                 :device_address
     alias opened? opened
 
+    # @param attrs [Hash]
+    # @return [void]
     def initialize(attrs)
       @raw_device = attrs[:raw_device]
       @vendor_id = attrs.fetch(:vendor_id)
@@ -55,6 +72,10 @@ module UsbKit
       rebuild_configurations!
     end
 
+    # Open the device session.
+    #
+    # @raise [DeviceNotFoundError] when the device was forgotten
+    # @return [Device]
     def open
       raise DeviceNotFoundError, "Device has been forgotten" if @forgotten
       return self if opened?
@@ -65,6 +86,9 @@ module UsbKit
       self
     end
 
+    # Close the device session and release claimed interfaces.
+    #
+    # @return [nil]
     def close
       return nil unless opened?
 
@@ -83,6 +107,9 @@ module UsbKit
       rebuild_configurations!
     end
 
+    # Forget the device and clear local references.
+    #
+    # @return [Device]
     def forget
       close
       @forgotten = true
@@ -94,6 +121,11 @@ module UsbKit
       self
     end
 
+    # Run a block with an open device session.
+    #
+    # @yieldparam device [Device]
+    # @raise [ArgumentError] when no block is provided
+    # @return [Object]
     def with_session
       raise ArgumentError, "A block is required" unless block_given?
 
@@ -104,6 +136,11 @@ module UsbKit
       close unless already_open
     end
 
+    # Select a device configuration.
+    #
+    # @param configuration_value [Integer]
+    # @raise [DeviceNotOpenedError, ConfigurationError]
+    # @return [nil]
     def select_configuration(configuration_value)
       ensure_open!
       find_configuration_source!(configuration_value)
@@ -115,6 +152,11 @@ module UsbKit
       nil
     end
 
+    # Claim an interface for exclusive access.
+    #
+    # @param interface_number [Integer]
+    # @raise [DeviceNotOpenedError, InterfaceError]
+    # @return [nil]
     def claim_interface(interface_number)
       ensure_open!
       find_interface_source!(interface_number)
@@ -124,6 +166,11 @@ module UsbKit
       nil
     end
 
+    # Release a previously claimed interface.
+    #
+    # @param interface_number [Integer]
+    # @raise [DeviceNotOpenedError, InterfaceError]
+    # @return [nil]
     def release_interface(interface_number)
       ensure_open!
       find_interface_source!(interface_number)
@@ -133,6 +180,12 @@ module UsbKit
       nil
     end
 
+    # Select an alternate interface setting.
+    #
+    # @param interface_number [Integer]
+    # @param alternate_setting [Integer]
+    # @raise [DeviceNotOpenedError, InterfaceError]
+    # @return [nil]
     def select_alternate_interface(interface_number, alternate_setting)
       ensure_open!
       interface_source = find_interface_source!(interface_number)
@@ -146,18 +199,36 @@ module UsbKit
       nil
     end
 
+    # Perform a control IN transfer.
+    #
+    # @param setup [Hash]
+    # @param length [Integer]
+    # @raise [DeviceNotOpenedError, ArgumentError]
+    # @return [InTransferResult]
     def control_transfer_in(setup, length)
       ensure_open!
       validate_setup!(setup)
       build_in_transfer_result(UsbKit.backend.control_transfer_in(@device_handle, setup, length))
     end
 
+    # Perform a control OUT transfer.
+    #
+    # @param setup [Hash]
+    # @param data [String, nil]
+    # @raise [DeviceNotOpenedError, ArgumentError]
+    # @return [OutTransferResult]
     def control_transfer_out(setup, data = nil)
       ensure_open!
       validate_setup!(setup)
       build_out_transfer_result(UsbKit.backend.control_transfer_out(@device_handle, setup, data))
     end
 
+    # Perform a bulk or interrupt IN transfer.
+    #
+    # @param endpoint_number [Integer]
+    # @param length [Integer]
+    # @raise [DeviceNotOpenedError]
+    # @return [InTransferResult]
     def transfer_in(endpoint_number, length)
       ensure_open!
       build_in_transfer_result(
@@ -165,6 +236,12 @@ module UsbKit
       )
     end
 
+    # Perform a bulk or interrupt OUT transfer.
+    #
+    # @param endpoint_number [Integer]
+    # @param data [String]
+    # @raise [DeviceNotOpenedError]
+    # @return [OutTransferResult]
     def transfer_out(endpoint_number, data)
       ensure_open!
       build_out_transfer_result(
@@ -172,6 +249,12 @@ module UsbKit
       )
     end
 
+    # Perform an isochronous IN transfer.
+    #
+    # @param endpoint_number [Integer]
+    # @param packet_lengths [Array<Integer>]
+    # @raise [DeviceNotOpenedError, Error]
+    # @return [IsochronousInTransferResult]
     def isochronous_transfer_in(endpoint_number, packet_lengths)
       ensure_open!
       build_isochronous_in_transfer_result(
@@ -181,6 +264,13 @@ module UsbKit
       raise Error, error.message
     end
 
+    # Perform an isochronous OUT transfer.
+    #
+    # @param endpoint_number [Integer]
+    # @param data [String]
+    # @param packet_lengths [Array<Integer>]
+    # @raise [DeviceNotOpenedError, Error]
+    # @return [IsochronousOutTransferResult]
     def isochronous_transfer_out(endpoint_number, data, packet_lengths)
       ensure_open!
       build_isochronous_out_transfer_result(
@@ -190,6 +280,12 @@ module UsbKit
       raise Error, error.message
     end
 
+    # Clear a halted endpoint.
+    #
+    # @param direction [Symbol]
+    # @param endpoint_number [Integer]
+    # @raise [DeviceNotOpenedError, ArgumentError]
+    # @return [nil]
     def clear_halt(direction, endpoint_number)
       ensure_open!
       raise ArgumentError, "Invalid direction: #{direction.inspect}" unless Direction.valid?(direction)
@@ -198,17 +294,25 @@ module UsbKit
       nil
     end
 
+    # Reset the device.
+    #
+    # @raise [DeviceNotOpenedError]
+    # @return [nil]
     def reset
       ensure_open!
       UsbKit.backend.reset_device(@device_handle)
       nil
     end
 
+    # Build an async proxy bound to this device.
+    #
+    # @return [Async::AsyncProxy]
     def async
       require_relative "async"
       Async::AsyncProxy.new(self)
     end
 
+    # @return [Hash]
     def to_h
       {
         configuration: configuration&.to_h,
@@ -233,6 +337,7 @@ module UsbKit
       }
     end
 
+    # @return [String]
     def inspect
       "#<#{self.class} vendor_id=0x#{vendor_id.to_s(16).rjust(4, '0')} " \
         "product_id=0x#{product_id.to_s(16).rjust(4, '0')} opened=#{opened?.inspect}>"

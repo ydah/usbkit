@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module UsbKit
+  ##
+  # WebUSB-style device filter matcher.
+  #
   class Filter
     ALLOWED_KEYS = %i[vendor_id product_id class_code subclass_code protocol_code serial_number].freeze
 
@@ -13,10 +16,15 @@ module UsbKit
       serial_number: :serial_number
     }.freeze
 
+    # @param filters [Array<Hash>]
+    # @raise [ArgumentError] when a filter contains unsupported keys
+    # @return [void]
     def initialize(filters)
       @filters = Array(filters).map { |filter| validate_and_normalize(filter) }.freeze
     end
 
+    # @param device_attrs [Hash]
+    # @return [Boolean]
     def match?(device_attrs)
       return true if @filters.empty?
 

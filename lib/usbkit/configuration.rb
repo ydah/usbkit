@@ -1,9 +1,17 @@
 # frozen_string_literal: true
 
 module UsbKit
+  ##
+  # Gem-level UsbKit configuration.
+  #
   class GemConfiguration
+    # @return [Symbol] :auto, :usb_ruby, or :usbfs
+    # @return [Symbol] selected log level
+    # @return [Integer] transfer timeout in milliseconds
+    # @return [Array<Integer>] blocked USB class codes
     attr_accessor :backend, :log_level, :transfer_timeout, :blocked_classes
 
+    # @return [void]
     def initialize
       @backend = :auto
       @log_level = :warn

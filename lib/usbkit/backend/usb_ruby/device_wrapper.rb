@@ -3,6 +3,9 @@
 module UsbKit
   module Backend
     class UsbRuby
+      ##
+      # Adapter that normalizes usb-ruby descriptors into UsbKit hashes.
+      #
       class DeviceWrapper
         ENDPOINT_TYPE_MAP = {
           0 => :control,
@@ -11,11 +14,14 @@ module UsbKit
           3 => EndpointType::INTERRUPT
         }.freeze
 
+        # @param usb_device [Object]
+        # @return [void]
         def initialize(usb_device)
           @usb_device = usb_device
           @descriptor = usb_device.device_descriptor
         end
 
+        # @return [Hash]
         def to_h
           {
             raw_device: @usb_device,

@@ -15,28 +15,40 @@ require_relative "usbkit/device"
 require_relative "usbkit/context"
 require_relative "usbkit/backend/base"
 
+##
+# WebUSB-inspired USB access toolkit for Ruby.
+#
 module UsbKit
   class << self
     attr_writer :config
 
+    # @return [GemConfiguration] current gem-level configuration
     def config
       @config ||= GemConfiguration.new
     end
 
+    # Configure UsbKit.
+    #
+    # @yieldparam config [GemConfiguration]
+    # @return [GemConfiguration, Enumerator]
     def configure
       return enum_for(__method__) unless block_given?
 
       yield(config)
     end
 
+    # @return [Backend::Base] resolved backend implementation
+    # @raise [BackendNotAvailableError] when no backend can be resolved
     def backend
       @backend ||= resolve_backend
     end
 
+    # @return [void]
     def reset_backend!
       @backend = nil
     end
 
+    # @return [Context]
     def context
       Context.new
     end

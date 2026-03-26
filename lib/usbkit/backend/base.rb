@@ -2,72 +2,130 @@
 
 module UsbKit
   module Backend
+    ##
+    # Abstract backend contract for USB operations.
+    #
     class Base
+      # @return [Array<Hash>]
       def enumerate_devices
         raise NotImplementedError
       end
 
-      def open_device(_device_handle)
+      # @param device_handle [Object]
+      # @return [Object]
+      def open_device(device_handle)
         raise NotImplementedError
       end
 
-      def close_device(_device_handle)
+      # @param device_handle [Object]
+      # @return [void]
+      def close_device(device_handle)
         raise NotImplementedError
       end
 
-      def set_configuration(_device_handle, _config_value)
+      # @param device_handle [Object]
+      # @param config_value [Integer]
+      # @return [void]
+      def set_configuration(device_handle, config_value)
         raise NotImplementedError
       end
 
-      def claim_interface(_device_handle, _interface_number)
+      # @param device_handle [Object]
+      # @param interface_number [Integer]
+      # @return [void]
+      def claim_interface(device_handle, interface_number)
         raise NotImplementedError
       end
 
-      def release_interface(_device_handle, _interface_number)
+      # @param device_handle [Object]
+      # @param interface_number [Integer]
+      # @return [void]
+      def release_interface(device_handle, interface_number)
         raise NotImplementedError
       end
 
-      def set_alternate_interface(_device_handle, _interface_number, _alternate_setting)
+      # @param device_handle [Object]
+      # @param interface_number [Integer]
+      # @param alternate_setting [Integer]
+      # @return [void]
+      def set_alternate_interface(device_handle, interface_number, alternate_setting)
         raise NotImplementedError
       end
 
-      def control_transfer_in(_device_handle, _setup, _length)
+      # @param device_handle [Object]
+      # @param setup [Hash]
+      # @param length [Integer]
+      # @return [Hash]
+      def control_transfer_in(device_handle, setup, length)
         raise NotImplementedError
       end
 
-      def control_transfer_out(_device_handle, _setup, _data)
+      # @param device_handle [Object]
+      # @param setup [Hash]
+      # @param data [String, nil]
+      # @return [Hash]
+      def control_transfer_out(device_handle, setup, data)
         raise NotImplementedError
       end
 
-      def bulk_transfer_in(_device_handle, _endpoint, _length, timeout:)
+      # @param device_handle [Object]
+      # @param endpoint [Integer]
+      # @param length [Integer]
+      # @param timeout [Integer]
+      # @return [Hash]
+      def bulk_transfer_in(device_handle, endpoint, length, timeout:)
         raise NotImplementedError
       end
 
-      def bulk_transfer_out(_device_handle, _endpoint, _data, timeout:)
+      # @param device_handle [Object]
+      # @param endpoint [Integer]
+      # @param data [String]
+      # @param timeout [Integer]
+      # @return [Hash]
+      def bulk_transfer_out(device_handle, endpoint, data, timeout:)
         raise NotImplementedError
       end
 
-      def isochronous_transfer_in(_device_handle, _endpoint, _packet_lengths)
+      # @param device_handle [Object]
+      # @param endpoint [Integer]
+      # @param packet_lengths [Array<Integer>]
+      # @return [Hash]
+      def isochronous_transfer_in(device_handle, endpoint, packet_lengths)
         raise NotImplementedError
       end
 
-      def isochronous_transfer_out(_device_handle, _endpoint, _data, _packet_lengths)
+      # @param device_handle [Object]
+      # @param endpoint [Integer]
+      # @param data [String]
+      # @param packet_lengths [Array<Integer>]
+      # @return [Hash]
+      def isochronous_transfer_out(device_handle, endpoint, data, packet_lengths)
         raise NotImplementedError
       end
 
-      def clear_halt(_device_handle, _endpoint)
+      # @param device_handle [Object]
+      # @param endpoint [Integer]
+      # @return [void]
+      def clear_halt(device_handle, endpoint)
         raise NotImplementedError
       end
 
-      def reset_device(_device_handle)
+      # @param device_handle [Object]
+      # @return [void]
+      def reset_device(device_handle)
         raise NotImplementedError
       end
 
-      def get_device_descriptor(_device_handle)
+      # @param device_handle [Object]
+      # @return [Hash]
+      def get_device_descriptor(device_handle)
         raise NotImplementedError
       end
 
-      def get_configuration_descriptor(_device_handle, _index)
+      # @param device_handle [Object]
+      # @param index [Integer]
+      # @return [Object]
+      def get_configuration_descriptor(device_handle, index)
         raise NotImplementedError
       end
     end

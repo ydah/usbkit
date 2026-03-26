@@ -1,9 +1,19 @@
 # frozen_string_literal: true
 
 module UsbKit
+  ##
+  # Immutable USB endpoint descriptor.
+  #
   class Endpoint
+    # @return [Integer] endpoint number without direction bit
+    # @return [Symbol] transfer direction
+    # @return [Symbol] endpoint type
+    # @return [Integer] packet size in bytes
     attr_reader :endpoint_number, :direction, :type, :packet_size
 
+    # @param attrs [Hash]
+    # @raise [ArgumentError] when direction or type is invalid
+    # @return [void]
     def initialize(attrs)
       @endpoint_number = attrs.fetch(:endpoint_number)
       @direction = validate_direction(attrs.fetch(:direction))
@@ -12,6 +22,7 @@ module UsbKit
       freeze
     end
 
+    # @return [Hash]
     def to_h
       {
         endpoint_number: endpoint_number,
@@ -21,6 +32,7 @@ module UsbKit
       }
     end
 
+    # @return [String]
     def inspect
       "#<#{self.class} #{to_h.map { |key, value| "#{key}=#{value.inspect}" }.join(' ')}>"
     end
