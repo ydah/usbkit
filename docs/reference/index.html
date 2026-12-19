@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | usbkit</title>
+  <meta name="description" content="A WebUSB-style API to Ruby applications.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">usbkit</a>
+    <a href="https://github.com/ydah/usbkit">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#system-requirements">System Requirements</a>
+<a href="#quick-start">Quick Start</a>
+<a href="#api-overview">API Overview</a>
+<a href="#webusb-mapping">WebUSB Mapping</a>
+<a href="#backend-selection">Backend Selection</a>
+<a href="#async-usage">Async Usage</a>
+<a href="#troubleshooting">Troubleshooting</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/usbkit#readme">usbkit README on main</a>. Check the <a href="https://rubygems.org/gems/usbkit">published version</a> for release availability.</p>
+<h2 id="system-requirements">System Requirements</h2>
+<ul>
+<li>Ruby 3.1+</li>
+<li><code>libusb</code> when using the <code>usb-ruby</code> backend</li>
+</ul>
+<p>Install <code>libusb</code> with one of the following:</p>
+<pre><code class="language-bash">brew install libusb
+sudo apt-get install libusb-1.0-0-dev
+choco install libusb
+</code></pre>
+<h2 id="quick-start">Quick Start</h2>
+<pre><code class="language-ruby">require &quot;usbkit&quot;
+
+context = UsbKit::Context.new
+devices = context.get_devices
+
+devices.each do |device|
+  puts &quot;#{device.vendor_id.to_s(16)}:#{device.product_id.to_s(16)} #{device.product_name}&quot;
+end
+</code></pre>
+<p>Request a device and communicate with it:</p>
+<pre><code class="language-ruby">require &quot;usbkit&quot;
+
+context = UsbKit::Context.new
+device = context.request_device(filters: [{ vendor_id: 0x2341 }])
+
+device.with_session do |usb_device|
+  usb_device.select_configuration(1)
+  usb_device.claim_interface(0)
+  result = usb_device.transfer_in(1, 64)
+  puts result.data if result.status == :ok
+end
+</code></pre>
+<h2 id="api-overview">API Overview</h2>
+<h3><code>UsbKit::Context</code></h3>
+<ul>
+<li><code>get_devices(filters: nil)</code> enumerates visible devices</li>
+<li><code>request_device(filters:)</code> returns the first matching device</li>
+<li><code>on(:connect)</code> and <code>on(:disconnect)</code> register hotplug callbacks</li>
+<li><code>start_event_monitoring</code> and <code>stop_event_monitoring</code> manage the polling thread</li>
+</ul>
+<h3><code>UsbKit::Device</code></h3>
+<ul>
+<li>Session: <code>open</code>, <code>close</code>, <code>forget</code>, <code>with_session</code></li>
+<li>Configuration: <code>select_configuration</code></li>
+<li>Interfaces: <code>claim_interface</code>, <code>release_interface</code>, <code>select_alternate_interface</code></li>
+<li>Transfers: <code>control_transfer_in</code>, <code>control_transfer_out</code>, <code>transfer_in</code>, <code>transfer_out</code></li>
+<li>Utilities: <code>clear_halt</code>, <code>reset</code></li>
+<li>Async: <code>async.transfer_in(...)</code></li>
+</ul>
+<h2 id="webusb-mapping">WebUSB Mapping</h2>
+<table>
+<thead>
+<tr>
+<th>WebUSB</th>
+<th>UsbKit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>navigator.usb</code></td>
+<td><code>UsbKit::Context</code></td>
+</tr>
+<tr>
+<td><code>USBDevice</code></td>
+<td><code>UsbKit::Device</code></td>
+</tr>
+<tr>
+<td><code>USBConfiguration</code></td>
+<td><code>UsbKit::Configuration</code></td>
+</tr>
+<tr>
+<td><code>USBInterface</code></td>
+<td><code>UsbKit::Interface</code></td>
+</tr>
+<tr>
+<td><code>USBAlternateInterface</code></td>
+<td><code>UsbKit::AlternateInterface</code></td>
+</tr>
+<tr>
+<td><code>USBEndpoint</code></td>
+<td><code>UsbKit::Endpoint</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="backend-selection">Backend Selection</h2>
+<p>UsbKit resolves a backend automatically by default:</p>
+<pre><code class="language-ruby">UsbKit.backend
+</code></pre>
+<p>You can pin a backend explicitly:</p>
+<pre><code class="language-ruby">UsbKit.configure do |config|
+  config.backend = :usb_ruby
+  config.transfer_timeout = 2_000
+end
+</code></pre>
+<p>Available values:</p>
+<ul>
+<li><code>:auto</code></li>
+<li><code>:usb_ruby</code></li>
+<li><code>:usbfs</code> on Linux only</li>
+</ul>
+<h2 id="async-usage">Async Usage</h2>
+<pre><code class="language-ruby">future = device.async.transfer_in(1, 64)
+result = future.value(timeout: 1.0)
+</code></pre>
+<p>The async wrapper uses a Ruby <code>Thread</code> and returns a <code>UsbKit::Async::Future</code>.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><code>BackendNotAvailableError</code>: install <code>usb-ruby</code> and ensure <code>libusb</code> is available.</li>
+<li><code>DeviceAccessError</code>: fix OS-level permissions for the device node.</li>
+<li><code>DeviceNotOpenedError</code>: call <code>open</code> or use <code>with_session</code>.</li>
+<li><code>TimeoutError</code>: increase <code>UsbKit.config.transfer_timeout</code>.</li>
+</ul>
+<p>On Linux you may need a udev rule for non-root access. On macOS you typically need <code>libusb</code> installed via Homebrew.</p>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/usbkit">RubyGems</a>
+  <a href="https://github.com/ydah/usbkit#readme">README</a>
+  <a href="https://github.com/ydah/usbkit/issues">Issues</a>
+</footer>
+</body>
+</html>
